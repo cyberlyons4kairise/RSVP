@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="A distraction-free RSVP speed reader for iPad and desktop. Books stay in your browser.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RSVP">
+  <meta name="format-detection" content="telephone=no">
+  <title>RSVP Speed Reader</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header id="topbar" class="chrome topbar">
+      <button type="button" class="icon-btn" id="btn-library" aria-label="Library and load book">Library</button>
+      <div class="title-block">
+        <div id="book-title" class="book-title">Sample</div>
+        <div id="chapter-title" class="chapter-title">Ready</div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="btn-chapters" aria-label="Chapters">Chapters</button>
+        <button type="button" class="icon-btn square" id="btn-help" aria-label="Help">?</button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage" tabindex="0" aria-label="Reading area. Tap to play or pause.">
+      <div class="reader" id="reader">
+        <div class="guide top" aria-hidden="true"><span class="tick"></span></div>
+        <div class="word-row" id="word-row" aria-live="off">
+          <span class="half left" id="word-left"></span>
+          <span class="orp" id="word-orp">R</span>
+          <span class="half right" id="word-right">ead</span>
+        </div>
+        <div class="guide bottom" aria-hidden="true"><span class="tick"></span></div>
+      </div>
+      <p class="hint" id="stage-hint">Tap to read</p>
+    </main>
+
+    <footer id="controls" class="chrome controls">
+      <div class="transport">
+        <button type="button" class="ctrl-btn" id="btn-sent-back" aria-label="Previous sentence">
+          <span class="glyph">⟪</span><span class="lbl">Sentence</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="btn-word-back" aria-label="Previous word">
+          <span class="glyph">‹</span><span class="lbl">Word</span>
+        </button>
+        <button type="button" class="ctrl-btn play" id="btn-play" aria-label="Play">
+          <span class="glyph" id="play-glyph">▶</span><span class="lbl" id="play-label">Play</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="btn-word-fwd" aria-label="Next word">
+          <span class="glyph">›</span><span class="lbl">Word</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="btn-sent-fwd" aria-label="Next sentence">
+          <span class="glyph">⟫</span><span class="lbl">Sentence</span>
+        </button>
+      </div>
+
+      <div class="speed-row">
+        <button type="button" class="icon-btn" id="btn-slower" aria-label="Decrease speed by 25 WPM">−25</button>
+        <label class="slider-wrap" for="wpm-slider">
+          <span class="sr-only">Words per minute</span>
+          <input type="range" id="wpm-slider" min="100" max="1000" step="25" value="300">
+        </label>
+        <button type="button" class="icon-btn" id="btn-faster" aria-label="Increase speed by 25 WPM">+25</button>
+        <button type="button" class="icon-btn ramp" id="btn-ramp" aria-pressed="false" aria-label="Toggle ramp mode">Ramp</button>
+      </div>
+
+      <div class="progress-row">
+        <label class="slider-wrap progress-wrap" for="progress-slider">
+          <span class="sr-only">Reading progress</span>
+          <input type="range" id="progress-slider" min="0" max="0" step="1" value="0">
+        </label>
+        <div class="progress-meta">
+          <span id="pos-label">1 / 1</span>
+          <span id="time-left">0:00 left</span>
+        </div>
+      </div>
+    </footer>
+
+    <div class="wpm-readout" id="wpm-readout" aria-live="polite">⚡ 300wpm</div>
+  </div>
+
+  <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">Drop a .epub, .txt, or .md file</div>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+
+  <aside id="library-drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="library-heading">
+    <div class="drawer-head">
+      <h2 id="library-heading">Library</h2>
+      <button type="button" class="icon-btn square" data-close="library" aria-label="Close library">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="load-actions">
+        <button type="button" class="primary-btn" id="btn-pick-file">Choose file</button>
+        <button type="button" class="primary-btn" id="btn-paste">Paste text</button>
+        <button type="button" class="primary-btn" id="btn-clipboard">Read clipboard</button>
+      </div>
+      <p class="fineprint">EPUB, TXT, and Markdown stay in this browser. Nothing is uploaded.</p>
+      <input type="file" id="file-input" accept=".epub,.txt,.md,.markdown,application/epub+zip,text/plain,text/markdown" hidden>
+      <div id="paste-panel" class="paste-panel hidden">
+        <label for="paste-box">Paste a passage or chapter</label>
+        <textarea id="paste-box" rows="8" placeholder="Paste text here…"></textarea>
+        <button type="button" class="primary-btn" id="btn-paste-load">Read pasted text</button>
+      </div>
+      <h3 class="section-label">Loaded books</h3>
+      <ul id="library-list" class="item-list"></ul>
+    </div>
+  </aside>
+
+  <aside id="chapters-drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="chapters-heading">
+    <div class="drawer-head">
+      <h2 id="chapters-heading">Chapters</h2>
+      <button type="button" class="icon-btn square" data-close="chapters" aria-label="Close chapters">✕</button>
+    </div>
+    <div class="drawer-body">
+      <ol id="chapter-list" class="item-list chapters"></ol>
+    </div>
+  </aside>
+
+  <aside id="help-drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="help-heading">
+    <div class="drawer-head">
+      <h2 id="help-heading">How to read</h2>
+      <button type="button" class="icon-btn square" data-close="help" aria-label="Close help">✕</button>
+    </div>
+    <div class="drawer-body help-body">
+      <p>Keep your eyes on the red letter. Each word is placed so that letter stays in the same spot.</p>
+      <h3>iPad</h3>
+      <ul>
+        <li>Tap the reading area to play or pause.</li>
+        <li>Use the large buttons to step by word or sentence, change speed, and scrub the progress bar.</li>
+        <li>Open Chapters to jump. Library loads a new book or resumes one you already opened.</li>
+        <li>Share → Add to Home Screen for full-screen reading.</li>
+      </ul>
+      <h3>Keyboard</h3>
+      <ul>
+        <li><kbd>Space</kbd> play / pause</li>
+        <li><kbd>←</kbd> <kbd>→</kbd> previous / next word</li>
+        <li><kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> previous / next sentence</li>
+        <li><kbd>↑</kbd> <kbd>↓</kbd> speed ±25 WPM</li>
+        <li><kbd>F</kbd> fullscreen</li>
+        <li><kbd>?</kbd> this help</li>
+      </ul>
+      <h3>Pacing</h3>
+      <p>Long words, commas, sentence endings, and paragraph breaks hold a little longer. Ramp starts slower and eases up to your chosen speed.</p>
+    </div>
+  </aside>
+
+  <script src="vendor/jszip.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
